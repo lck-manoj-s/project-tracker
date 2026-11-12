@@ -229,7 +229,7 @@
 // All MRs available for this task (unassigned MRs, plus any already linked to it)
 var availableMrs = [
     <c:forEach var="m" items="${availableMrs}" varStatus="s">
-        {id: ${m.mrSerialNumber}, number: '${m.mrNumber}', name: '${fn:replace(m.name, "'", "\\'")}', product: '${m.product.displayName}', productKey: '${m.product.name()}', badgeClass: '${m.product.badgeClass}'}${!s.last ? ',' : ''}
+        {id: ${m.mrSerialNumber}, number: '${m.mrNumber}', name: '${fn:replace(m.name, "'", "\\'")}', product: '${m.product.displayName}', productKey: '${m.product.name()}', pillClass: '${m.product.pillClass}'}${!s.last ? ',' : ''}
     </c:forEach>
 ];
 
@@ -243,9 +243,6 @@ var selectedIds = [
     var list  = document.getElementById('mrList');
     var chips = document.getElementById('mrChips');
     var idsContainer = document.getElementById('mrIdsContainer');
-
-    // Same product palette as the Tasks and MR list pages
-    var MR_PRODUCT_PILL = { Payroll: 'pill-green', Books: 'pill-purple', Spend: 'pill-pink' };
 
     var byId = {};
     availableMrs.forEach(function (mr) { byId[mr.id] = mr; });
@@ -264,7 +261,7 @@ var selectedIds = [
             idsContainer.appendChild(hidden);
 
             var chip = document.createElement('span');
-            chip.className = 'pill ' + (MR_PRODUCT_PILL[mr.product] || 'pill-gray') + ' gap-1 py-1 px-2';
+            chip.className = 'pill ' + mr.pillClass + ' gap-1 py-1 px-2';
             chip.innerHTML = '<span>' + mr.number + (mr.name ? ' — ' + mr.name : '') + '</span>'
                 + '<i class="bi bi-x-circle-fill ms-1" style="cursor:pointer;" title="Remove"></i>';
             chip.querySelector('i').addEventListener('click', function () {

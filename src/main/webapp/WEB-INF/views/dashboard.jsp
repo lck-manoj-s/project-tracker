@@ -103,9 +103,11 @@
 
     <div class="col-lg-6">
         <div class="card shadow-sm h-100">
-            <div class="card-body">
+            <%-- Flex column: the chart fills whatever height the row gives it, so it doesn't leave
+                 blank space when the Tasks/MR card on the left grows (MR tab is taller). --%>
+            <div class="card-body d-flex flex-column">
                 <div class="section-label">Completed &amp; merged per month <span class="fw-normal text-lowercase">(last 6 months)</span></div>
-                <div style="position:relative;height:270px;">
+                <div class="flex-grow-1" style="position:relative;min-height:270px;">
                     <canvas id="monthlyOutputChart"></canvas>
                 </div>
             </div>
@@ -115,6 +117,110 @@
 </div>
 
 <%-- ── Timesheet charts (unchanged) ─────────────────────────────────── --%>
+<%-- ── MR attention: one grouped card, tabbed like the Tasks / MR card ───── --%>
+<div class="row g-3 mb-3">
+    <div class="col-12">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <div class="segmented mb-3" role="tablist">
+                    <button type="button" class="segmented-item active" data-attn-tab="review">
+                        <i class="bi bi-eye-slash"></i>Not reviewed
+                        <span class="pill pill-red">${mrsWaitingLongest.size()}</span>
+                    </button>
+                    <button type="button" class="segmented-item" data-attn-tab="gtm">
+                        <i class="bi bi-patch-check"></i>Ready for GTM
+                        <span class="pill pill-green">${mrsReadyForGtm.size()}</span>
+                    </button>
+                    <button type="button" class="segmented-item" data-attn-tab="rtm">
+                        <i class="bi bi-patch-check-fill"></i>Ready for RTM
+                        <span class="pill pill-blue">${mrsReadyForRtm.size()}</span>
+                    </button>
+                </div>
+
+                <%-- Not reviewed: select rows, copy selected --%>
+                <div data-attn-pane="review">
+                    <div class="d-flex justify-content-between align-items-center pb-2 mb-2 border-bottom small">
+                        <label class="mb-0 d-flex align-items-center gap-1"><input type="checkbox" class="form-check-input mt-0" id="selectAllReview"> All</label>
+                        <button type="button" id="copyReviewSel" class="btn btn-sm btn-outline-danger py-0" disabled>Copy selected (0)</button>
+                    </div>
+                    <c:choose>
+                        <c:when test="${empty mrsWaitingLongest}">
+                            <p class="text-muted text-center py-3 mb-0 small"><i class="bi bi-check2-all me-1"></i>All reviewed</p>
+                        </c:when>
+                        <c:otherwise>
+                            <ul class="list-group list-group-flush" id="reviewList" style="max-height:300px;overflow-y:auto;">
+                                <c:forEach var="mr" items="${mrsWaitingLongest}">
+                                    <li class="list-group-item d-flex justify-content-between align-items-center py-2 px-2 small">
+                                        <span class="d-flex align-items-center gap-2 text-truncate">
+                                            <input type="checkbox" class="form-check-input mt-0 mr-select-review" data-mr="${fn:replace(mr.mrNumber, 'MR-', '')}" data-url="${mr.mrUrl}" data-desc="${fn:escapeXml(mr.name)}">
+                                            <span class="pill ${mr.productPillClass}">${mr.product}</span>
+                                            <a href="/mrs/edit/${mr.mrSerialNumber}" class="text-decoration-none fw-semibold">${fn:replace(mr.mrNumber, 'MR-', '')}</a>
+                                            <c:if test="${not empty mr.name}"><span class="text-muted text-truncate">— ${mr.name}</span></c:if>
+                                        </span>
+                                        <span class="d-flex align-items-center gap-1">
+                                            <span class="badge ${mr.waitDays >= 5 ? 'bg-danger' : mr.waitDays >= 2 ? 'bg-warning text-dark' : 'bg-success'}" style="font-size:.65rem;">${mr.waitLabel}</span>
+                                        </span>
+                                    </li>
+                                </c:forEach>
+                            </ul>
+                        </c:otherwise>
+                    </c:choose>
+                </div>
+
+                <%-- Ready for GTM: select rows, copy selected --%>
+                <div data-attn-pane="gtm" hidden>
+                    <div class="d-flex justify-content-between align-items-center pb-2 mb-2 border-bottom small">
+                        <label class="mb-0 d-flex align-items-center gap-1"><input type="checkbox" class="form-check-input mt-0" id="selectAllGtm"> All</label>
+                        <button type="button" id="copyGtmSel" class="btn btn-sm btn-outline-success py-0" disabled>Copy selected (0)</button>
+                    </div>
+                    <c:choose>
+                        <c:when test="${empty mrsReadyForGtm}">
+                            <p class="text-muted text-center py-3 mb-0 small"><i class="bi bi-check2-all me-1"></i>None pending GTM</p>
+                        </c:when>
+                        <c:otherwise>
+                            <ul class="list-group list-group-flush" id="gtmList" style="max-height:300px;overflow-y:auto;">
+                                <c:forEach var="mr" items="${mrsReadyForGtm}">
+                                    <li class="list-group-item d-flex justify-content-between align-items-center py-2 px-2 small">
+                                        <span class="d-flex align-items-center gap-2 text-truncate">
+                                            <input type="checkbox" class="form-check-input mt-0 mr-select-gtm" data-mr="${fn:replace(mr.mrNumber, 'MR-', '')}" data-url="${mr.mr}" data-desc="${fn:escapeXml(mr.name)}">
+                                            <span class="pill ${mr.product.pillClass}">${mr.product.displayName}</span>
+                                            <a href="/mrs/edit/${mr.mrSerialNumber}" class="text-decoration-none fw-semibold">${fn:replace(mr.mrNumber, 'MR-', '')}</a>
+                                            <c:if test="${not empty mr.name}"><span class="text-muted text-truncate">— ${mr.name}</span></c:if>
+                                        </span>
+                                    </li>
+                                </c:forEach>
+                            </ul>
+                        </c:otherwise>
+                    </c:choose>
+                </div>
+
+                <%-- Ready for RTM: per-row copy --%>
+                <div data-attn-pane="rtm" hidden>
+                    <c:choose>
+                        <c:when test="${empty mrsReadyForRtm}">
+                            <p class="text-muted text-center py-3 mb-0 small"><i class="bi bi-check2-all me-1"></i>None pending RTM</p>
+                        </c:when>
+                        <c:otherwise>
+                            <ul class="list-group list-group-flush" style="max-height:300px;overflow-y:auto;">
+                                <c:forEach var="mr" items="${mrsReadyForRtm}">
+                                    <li class="list-group-item d-flex justify-content-between align-items-center py-2 px-2 small">
+                                        <span class="d-flex align-items-center gap-2 text-truncate">
+                                            <span class="pill ${mr.product.pillClass}">${mr.product.displayName}</span>
+                                            <a href="/mrs/edit/${mr.mrSerialNumber}" class="text-decoration-none fw-semibold">${fn:replace(mr.mrNumber, 'MR-', '')}</a>
+                                            <c:if test="${not empty mr.name}"><span class="text-muted text-truncate">— ${mr.name}</span></c:if>
+                                        </span>
+                                        <button type="button" class="copy-mr-btn" data-mr="${fn:replace(mr.mrNumber, 'MR-', '')}" data-url="${mr.mr}" data-desc="${fn:escapeXml(mr.name)}" onclick="copyMrMd(this)"><i class="bi bi-clipboard"></i></button>
+                                    </li>
+                                </c:forEach>
+                            </ul>
+                        </c:otherwise>
+                    </c:choose>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
 <div class="section-label mt-4 mb-2"><i class="bi bi-stopwatch me-1"></i>Time Sheet</div>
 
     <%-- Row: Hours by Task | Daily Trend --%>
@@ -467,6 +573,72 @@
         });
     });
 })();
+</script>
+
+<script>
+// Copy format: [MR number](link) - short description
+function mrCopyLine(num, url, desc) {
+    var line = '[' + num + '](' + url + ')';
+    return desc ? line + ' - ' + desc : line;
+}
+
+function copyMrMd(btn) {
+    navigator.clipboard.writeText(mrCopyLine(btn.dataset.mr, btn.dataset.url, btn.dataset.desc)).then(function () {
+        var i = btn.querySelector('i');
+        i.className = 'bi bi-clipboard-check';
+        setTimeout(function () { i.className = 'bi bi-clipboard'; }, 2000);
+    });
+}
+
+// Selectable MR cards: "All" checkbox + "Copy selected (n)" button
+function setupMrSelection(cls, selectAllId, btnId, heading) {
+    var btn = document.getElementById(btnId);
+    var all = document.getElementById(selectAllId);
+    if (!btn) return;
+    function boxes() { return Array.prototype.slice.call(document.querySelectorAll('.' + cls)); }
+    function refresh() {
+        var all_ = boxes();
+        var checked = all_.filter(function (b) { return b.checked; }).length;
+        btn.textContent = 'Copy selected (' + checked + ')';
+        btn.disabled = checked === 0;
+        if (all) {
+            all.checked = all_.length > 0 && checked === all_.length;
+            all.indeterminate = checked > 0 && checked < all_.length;
+        }
+    }
+    boxes().forEach(function (b) { b.addEventListener('change', refresh); });
+    if (all) {
+        all.addEventListener('change', function () {
+            boxes().forEach(function (b) { b.checked = all.checked; });
+            refresh();
+        });
+    }
+    btn.addEventListener('click', function () {
+        var lines = [heading + '\n'];
+        boxes().filter(function (b) { return b.checked; }).forEach(function (b) {
+            lines.push(mrCopyLine(b.dataset.mr, b.dataset.url, b.dataset.desc) + '\n');
+        });
+        navigator.clipboard.writeText(lines.join('\n')).then(function () {
+            btn.innerHTML = '<i class="bi bi-clipboard-check me-1"></i>Copied!';
+            setTimeout(refresh, 2000);
+        });
+    });
+    refresh();
+}
+(function () {
+    var tabs = document.querySelectorAll('[data-attn-tab]');
+    tabs.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            var key = btn.dataset.attnTab;
+            tabs.forEach(function (b) { b.classList.toggle('active', b === btn); });
+            document.querySelectorAll('[data-attn-pane]').forEach(function (p) {
+                p.hidden = p.dataset.attnPane !== key;
+            });
+        });
+    });
+})();
+setupMrSelection('mr-select-review', 'selectAllReview', 'copyReviewSel', 'Need review for the MRs:');
+setupMrSelection('mr-select-gtm', 'selectAllGtm', 'copyGtmSel', 'Need GTM for the MRs:');
 </script>
 
 <%@include file="layout/footer.jsp" %>

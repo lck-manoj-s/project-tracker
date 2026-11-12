@@ -219,7 +219,7 @@ public class TaskController {
         m.put("mr",              mr.getMr());
         m.put("name",            mr.getName());
         m.put("product",         mr.getProduct().getDisplayName());
-        m.put("productBadgeClass", mr.getProduct().getBadgeClass());
+        m.put("productPillClass", mr.getProduct().getPillClass());
         m.put("mrLinked",        mr.getMrLinked().getDisplayName());
         m.put("createdAt",       mr.getCreatedAt() != null ? mr.getCreatedAt().toString().substring(0, 16).replace('T', ' ') : null);
         m.put("stepNew",         mr.getStepNew());

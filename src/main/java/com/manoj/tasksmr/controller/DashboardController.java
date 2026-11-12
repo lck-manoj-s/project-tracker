@@ -73,11 +73,9 @@ public class DashboardController {
         List<MergeRequest> allMrs = mrService.getAllMrs();
         List<MergeRequest> payrollMrs = allMrs.stream().filter(mr -> mr.getProduct() == Product.PAYROLL).toList();
         List<MergeRequest> booksMrs   = allMrs.stream().filter(mr -> mr.getProduct() == Product.BOOKS).toList();
-        // Mirrors MrController's "Other MRs" tab, which is scoped to Spend specifically for
-        // now rather than a catch-all for everything outside Payroll/Books. Rework together
-        // with MrController.OTHER_TAB_PRODUCT if that changes.
+        // Mirrors MrController's "Other MRs" tab: every product that doesn't have its own tab.
         List<MergeRequest> otherMrs = allMrs.stream()
-                .filter(mr -> mr.getProduct() == Product.SPEND).toList();
+                .filter(mr -> !MrController.TABBED_PRODUCTS.contains(mr.getProduct())).toList();
         // Cross-cutting count — MRs marked canIgnore, regardless of product (these are the
         // ones excluded from payrollMrsActive/booksMrsActive/allActiveMrs and every chart below).
         long ignorableMrs = allMrs.stream().filter(mr -> Boolean.TRUE.equals(mr.getCanIgnore())).count();
@@ -181,7 +179,7 @@ public class DashboardController {
                 item.put("name",           mr.getName() != null ? mr.getName() : "");
                 item.put("product",        mr.getProduct().getDisplayName());
                 item.put("productKey",     mr.getProduct().name());
-                item.put("productBadgeClass", mr.getProduct().getBadgeClass());
+                item.put("productPillClass", mr.getProduct().getPillClass());
                 item.put("stage",          deriveStageLabel(mr));
                 item.put("daysSince",      daysSince);
                 staleMrs.add(item);
@@ -203,7 +201,7 @@ public class DashboardController {
             item.put("name",           mr.getName());
             item.put("product",        mr.getProduct().getDisplayName());
             item.put("productKey",     mr.getProduct().name());
-            item.put("productBadgeClass", mr.getProduct().getBadgeClass());
+            item.put("productPillClass", mr.getProduct().getPillClass());
             item.put("waitDays",       waitDays);
             item.put("waitLabel",      waitDays >= 0 ? waitDays + "d" : "?");
             mrsWaitingLongest.add(item);
@@ -311,7 +309,7 @@ public class DashboardController {
             item.put("entityUrl",      "/mrs/edit/" + mr.getMrSerialNumber());
             item.put("product",        mr.getProduct().getDisplayName());
             item.put("productKey",     mr.getProduct().name());
-            item.put("productBadgeClass", mr.getProduct().getBadgeClass());
+            item.put("productPillClass", mr.getProduct().getPillClass());
             item.put("previousStatus", h.getPreviousStatus() != null ? h.getPreviousStatus().getDisplayName() : null);
             item.put("newStatus",      h.getNewStatus().getDisplayName());
             item.put("timeAgo",        timeAgo(h.getChangedAt()));

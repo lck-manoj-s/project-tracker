@@ -20,8 +20,6 @@
 <%-- ── Product tabs + Add MR (Add MR sits on the right of the tabs row) ─── --%>
 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
 <div class="segmented" role="tablist">
-    <%-- Scoped to Spend specifically for now (see MrController.OTHER_TAB_PRODUCT) —
-         rename/rework this if it becomes a catch-all again. --%>
     <a class="segmented-item ${activeTab == 'payroll' ? 'active' : ''}" href="/mrs/payroll" role="tab" aria-selected="${activeTab == 'payroll'}">
         Payroll MRs
     </a>
@@ -29,7 +27,7 @@
         Books MRs
     </a>
     <a class="segmented-item ${activeTab == 'other' ? 'active' : ''}" href="/mrs/other" role="tab" aria-selected="${activeTab == 'other'}">
-        Spend MRs
+        Other MRs
     </a>
 </div>
     <a href="/mrs/new" class="btn btn-primary btn-sm add-btn">
@@ -135,22 +133,12 @@
                                     <td class="text-muted small align-middle">${mr.mrSerialNumber}</td>
                                     <c:if test="${showProductBadge}">
                                         <td class="align-middle">
-                                            <c:choose>
-                                                <c:when test="${mr.product.name() == 'PAYROLL'}"><c:set var="prodPill" value="pill-green"/></c:when>
-                                                <c:when test="${mr.product.name() == 'BOOKS'}"><c:set var="prodPill" value="pill-purple"/></c:when>
-                                                <c:when test="${mr.product.name() == 'SPEND'}"><c:set var="prodPill" value="pill-pink"/></c:when>
-                                                <c:otherwise><c:set var="prodPill" value="pill-gray"/></c:otherwise>
-                                            </c:choose>
+                                            <c:set var="prodPill" value="${mr.product.pillClass}"/>
                                             <span class="pill ${prodPill}">${mr.product.displayName}</span>
                                         </td>
                                     </c:if>
                                     <td class="align-middle">
-                                        <c:choose>
-                                            <c:when test="${mr.product.name() == 'PAYROLL'}"><c:set var="mrPill" value="pill-green"/></c:when>
-                                            <c:when test="${mr.product.name() == 'BOOKS'}"><c:set var="mrPill" value="pill-purple"/></c:when>
-                                            <c:when test="${mr.product.name() == 'SPEND'}"><c:set var="mrPill" value="pill-pink"/></c:when>
-                                            <c:otherwise><c:set var="mrPill" value="pill-gray"/></c:otherwise>
-                                        </c:choose>
+                                        <c:set var="mrPill" value="${mr.product.pillClass}"/>
                                         <a href="${mr.mr}" target="_blank" class="pill ${mrPill} text-decoration-none">${mr.mrNumber}</a>
                                         <c:if test="${mr.parentMr != null}">
                                             <button type="button" class="pill pill-gray border-0 mr-chain-btn" data-mr-id="${mr.mrSerialNumber}" data-kind="chain"
@@ -475,7 +463,7 @@ window.hideChainPanel = function () { chainPanel.style.display = 'none'; };
 function chainNa() { return '<span class="text-muted">—</span>'; }
 
 // Product pill colors — same mapping as the table and the Tasks page. Unknown products fall back to gray.
-var PRODUCT_PILL = { Payroll: 'pill-green', Books: 'pill-purple', Spend: 'pill-pink' };
+var PRODUCT_PILL = { <c:forEach var="p" items="${productList}" varStatus="s">'${p.displayName}': '${p.pillClass}'${!s.last ? ',' : ''}</c:forEach> };
 
 function chainMrLinkCell(mr) {
     return '<a href="' + mr.mr + '" target="_blank" class="pill pill-gray text-decoration-none me-1">' + mr.mrNumber + '</a>'

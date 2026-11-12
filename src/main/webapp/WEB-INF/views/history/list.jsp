@@ -236,12 +236,7 @@
                                     <tr>
                                         <td class="text-muted small align-middle">${h.id}</td>
                                         <td class="align-middle">
-                                            <c:choose>
-                                                <c:when test="${h.mergeRequest.product.name() == 'PAYROLL'}"><c:set var="hProd" value="pill-green"/></c:when>
-                                                <c:when test="${h.mergeRequest.product.name() == 'BOOKS'}"><c:set var="hProd" value="pill-purple"/></c:when>
-                                                <c:when test="${h.mergeRequest.product.name() == 'SPEND'}"><c:set var="hProd" value="pill-pink"/></c:when>
-                                                <c:otherwise><c:set var="hProd" value="pill-gray"/></c:otherwise>
-                                            </c:choose>
+                                            <c:set var="hProd" value="${h.mergeRequest.product.pillClass}"/>
                                             <a href="${h.mergeRequest.mr}" target="_blank" class="pill ${hProd} text-decoration-none">${h.mergeRequest.mrNumber}</a>
                                             <a href="/mrs/edit/${h.mergeRequest.mrSerialNumber}" class="btn btn-sm btn-outline-secondary py-0 px-1 ms-1"><i class="bi bi-pencil" style="font-size:.65rem;"></i></a>
                                         </td>
@@ -403,12 +398,7 @@
                                     <tr>
                                         <td class="text-muted small align-middle">${h.id}</td>
                                         <td class="align-middle">
-                                            <c:choose>
-                                                <c:when test="${h.mergeRequest.product.name() == 'PAYROLL'}"><c:set var="hProd" value="pill-green"/></c:when>
-                                                <c:when test="${h.mergeRequest.product.name() == 'BOOKS'}"><c:set var="hProd" value="pill-purple"/></c:when>
-                                                <c:when test="${h.mergeRequest.product.name() == 'SPEND'}"><c:set var="hProd" value="pill-pink"/></c:when>
-                                                <c:otherwise><c:set var="hProd" value="pill-gray"/></c:otherwise>
-                                            </c:choose>
+                                            <c:set var="hProd" value="${h.mergeRequest.product.pillClass}"/>
                                             <span class="pill ${hProd}">${h.mergeRequest.product.displayName}</span>
                                             <a href="${h.mergeRequest.mr}" target="_blank" class="pill ${hProd} text-decoration-none">${h.mergeRequest.mrNumber}</a>
                                             <a href="/mrs/edit/${h.mergeRequest.mrSerialNumber}" class="btn btn-sm btn-outline-secondary py-0 px-1 ms-1"><i class="bi bi-pencil" style="font-size:.65rem;"></i></a>

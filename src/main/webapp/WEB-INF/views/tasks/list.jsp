@@ -125,12 +125,7 @@
                                             <c:otherwise>
                                                 <div class="d-flex flex-wrap gap-1">
                                                     <c:forEach var="mr" items="${task.mergeRequests}">
-                                                        <c:choose>
-                                                            <c:when test="${mr.product.name() == 'PAYROLL'}"><c:set var="mrPill" value="pill-green"/></c:when>
-                                                            <c:when test="${mr.product.name() == 'BOOKS'}"><c:set var="mrPill" value="pill-purple"/></c:when>
-                                                            <c:when test="${mr.product.name() == 'SPEND'}"><c:set var="mrPill" value="pill-pink"/></c:when>
-                                                            <c:otherwise><c:set var="mrPill" value="pill-gray"/></c:otherwise>
-                                                        </c:choose>
+                                                        <c:set var="mrPill" value="${mr.product.pillClass}"/>
                                                         <a href="${mr.mr}" target="_blank"
                                                            class="pill ${mrPill} text-decoration-none"
                                                            onclick="event.stopPropagation()">${mr.mrNumber}</a>
@@ -322,7 +317,7 @@ document.getElementById('taskFilterForm').addEventListener('submit', function ()
     // Priority is shown as a label only; the MR block itself uses one fixed color (see task-list.css).
     var PRIO_LABELS = { HIGH: 'High', MEDIUM: 'Medium', LOW: 'Low' };
     // Product pill colors. Unknown products fall back to gray.
-    var PRODUCT_PILL = { Payroll: 'pill-green', Books: 'pill-purple', Spend: 'pill-pink' };
+    var PRODUCT_PILL = { <c:forEach var="p" items="${productList}" varStatus="s">'${p.displayName}': '${p.pillClass}'${!s.last ? ',' : ''}</c:forEach> };
 
     document.querySelectorAll('.task-row').forEach(function (row) {
         row.addEventListener('click', function () {

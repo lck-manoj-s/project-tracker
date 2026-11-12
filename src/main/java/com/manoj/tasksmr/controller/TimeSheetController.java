@@ -99,6 +99,9 @@ public class TimeSheetController {
         model.addAttribute("taskId",         taskId);
         model.addAttribute("tasks",          taskService.getAllTasks());
         model.addAttribute("todayLabel",     formatMinutes(todayMinutes));
+        // Open entries (no end time) across all time, not just this week, so nothing is missed
+        long missingEndCount = all.stream().filter(e -> e.getEndTime() == null).count();
+        model.addAttribute("missingEndCount", missingEndCount);
         model.addAttribute("weekLabel",      formatMinutes(weekMinutes));
         model.addAttribute("todayDate",      today);
 

@@ -37,6 +37,12 @@
             <div class="text-muted" style="font-size:.72rem;">Logged This Week</div>
         </div>
     </div>
+    <div class="col-6 col-md-3">
+        <div class="card shadow-sm text-center py-2" style="border-top:3px solid #dc3545;">
+            <div class="fw-bold" style="font-size:1.4rem;">${missingEndCount}</div>
+            <div class="text-muted" style="font-size:.72rem;">Missing End Time</div>
+        </div>
+    </div>
 </div>
 
 <%-- ── This week ────────────────────────────────────────────────────── --%>

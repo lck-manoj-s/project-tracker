@@ -83,7 +83,9 @@
             transition: width .15s ease;
             overflow-x: hidden;
             overflow-y: auto;
+            scrollbar-width: none;
         }
+        .app-sidebar::-webkit-scrollbar { display: none; }
         /* Absorbs leftover vertical space — there are two of these (after the main page
            links, and after the quick-create actions) so extra room on a tall viewport
            splits into a couple of modest gaps instead of one giant gap in a single
@@ -91,13 +93,13 @@
            headers), so this matters most there. */
         .side-spacer { flex: 1 1 auto; min-height: .5rem; }
         .app-sidebar.expanded { width: 212px; }
-        .side-divider { border: none; border-top: 1px solid var(--bs-border-color); margin: .6rem 0; flex-shrink: 0; }
+        .side-divider { border: none; border-top: 1px solid var(--bs-border-color); margin: .45rem 0; flex-shrink: 0; }
         .sidebar-brand {
             display: flex;
             align-items: center;
             gap: .6rem;
             padding: .3rem .4rem;
-            margin-bottom: .9rem;
+            margin-bottom: .6rem;
             white-space: nowrap;
             flex-shrink: 0;
         }
@@ -184,11 +186,11 @@
         .action-search .action-icon { background: #5F5E5A; }
         /* Utilities group (search + quick-create): breathing room between each item
            so the collapsed rail doesn't read as one crowded stack. */
-        .nav-group.utilities { gap: .75rem; }
+        .nav-group.utilities { gap: .4rem; }
 
         .week-widget {
             flex-shrink: 0;
-            padding: .6rem .5rem;
+            padding: .35rem .5rem;
             text-align: center;
         }
         .week-widget .week-label {

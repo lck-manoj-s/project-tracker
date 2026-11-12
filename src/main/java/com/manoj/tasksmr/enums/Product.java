@@ -1,33 +1,36 @@
 package com.manoj.tasksmr.enums;
 
+/**
+ * Products that MRs belong to.
+ *
+ * To add a product: add one constant here with its display name and pill color.
+ * Everything else reads from this list — the MR tabs, product dropdowns, filters,
+ * dashboard breakdowns, and pill colors. Payroll and Books have their own MR tabs
+ * (see MrController.TABBED_PRODUCTS); every other product appears in the "Other MRs" tab.
+ *
+ * pillClass must be one of the pill-* classes defined in css/lists.css.
+ * The enum is stored as a string column, so a new constant needs no DB migration.
+ */
 public enum Product {
-    BOOKS("Books", "bg-info text-dark"),
-    PAYROLL("Payroll", "bg-warning text-dark"),
-    SPEND("Spend", "bg-primary text-white");
-    // Adding a new product here is enough for it to show up everywhere Product.values()
-    // is already used (MR product dropdown, filters, etc.) and it lands in the MR module's
-    // "Other MRs" tab automatically — no new tab/route needed for it. Give it its own
-    // badgeClass above so it renders with a distinct color rather than falling back to
-    // some other product's.
+    PAYROLL("Payroll", "pill-green"),
+    BOOKS("Books", "pill-purple"),
+    SPEND("Spend", "pill-pink"),
+    CALCULATOR("Calculator", "pill-amber");
 
     private final String displayName;
-    private final String badgeClass;
+    private final String pillClass;
 
-    Product(String displayName, String badgeClass) {
+    Product(String displayName, String pillClass) {
         this.displayName = displayName;
-        this.badgeClass = badgeClass;
+        this.pillClass = pillClass;
     }
 
     public String getDisplayName() {
         return displayName;
     }
 
-    /**
-     * Bootstrap badge classes (background + text color) for rendering this product as a
-     * colored badge — MR list/chain panel, task MR panel. Centralized here so a new product
-     * only needs one line added above instead of a ternary edited in every view.
-     */
-    public String getBadgeClass() {
-        return badgeClass;
+    /** Pill color class (from css/lists.css) used to render this product everywhere in the UI. */
+    public String getPillClass() {
+        return pillClass;
     }
 }

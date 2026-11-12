@@ -46,16 +46,7 @@ public class MrController {
     private static final int MR_PAGE_SIZE = 10;
 
     /** Products with their own dedicated tab that filters by exact product match. */
-    private static final List<Product> TABBED_PRODUCTS = List.of(Product.PAYROLL, Product.BOOKS);
-
-    /**
-     * The "Other MRs" tab is scoped to exactly this product for now, rather than being a
-     * catch-all for everything outside TABBED_PRODUCTS (which is how it worked before, and
-     * how the mr/list.jsp per-row product badge / showProductBadge plumbing still supports
-     * it being made a catch-all again). Revisit this if/when a product beyond Spend needs
-     * its own visibility here — see listOtherMrs() and tabForProduct() below.
-     */
-    private static final Product OTHER_TAB_PRODUCT = Product.SPEND;
+    static final List<Product> TABBED_PRODUCTS = List.of(Product.PAYROLL, Product.BOOKS);
 
     /** /mrs → redirect to Payroll tab */
     @GetMapping
@@ -94,9 +85,8 @@ public class MrController {
     }
 
     /**
-     * "Other MRs" tab — for now, an exact-match tab scoped to OTHER_TAB_PRODUCT (Spend), not
-     * a catch-all. showProductBadge will be false here, same as Payroll/Books, since exactly
-     * one product is shown.
+     * "Other MRs" tab — every product that doesn't have its own tab (currently Spend and
+     * Calculator, and any product added to the Product enum later). Shows a Product column.
      */
     @GetMapping("/other")
     public String listOtherMrs(
@@ -108,7 +98,7 @@ public class MrController {
             @RequestParam(required = false) String canIgnore,
             @RequestParam(defaultValue = "0") int page,
             Model model) {
-        return listMrs(OTHER_TAB_PRODUCT, null, "other", "/mrs/other",
+        return listMrs(null, TABBED_PRODUCTS, "other", "/mrs/other",
                 hasParentMr, parentMrProduct, mrLinked, merged, deployment,
                 canIgnore, page, model);
     }
@@ -168,13 +158,7 @@ public class MrController {
         return "mr/list";
     }
 
-    /**
-     * Which tab a given product's MRs live under. Only Payroll/Books/Spend currently map to a
-     * real tab; anything else falls back to "other" so we never construct a broken redirect —
-     * but since "other" is now Spend-specific rather than a catch-all, a hypothetical future
-     * product beyond these three wouldn't actually show up on the tab it's redirected to.
-     * Rework this (and OTHER_TAB_PRODUCT above) if that's ever needed.
-     */
+    /** Which tab a given product's MRs live under: its own tab for Payroll/Books, otherwise "Other". */
     private String tabForProduct(Product product) {
         if (TABBED_PRODUCTS.contains(product)) return product.name().toLowerCase();
         return "other";
@@ -396,7 +380,7 @@ public class MrController {
         m.put("mr",              mr.getMr());
         m.put("name",            mr.getName());
         m.put("product",         mr.getProduct().getDisplayName());
-        m.put("productBadgeClass", mr.getProduct().getBadgeClass());
+        m.put("productPillClass", mr.getProduct().getPillClass());
         m.put("mrLinked",        mr.getMrLinked().getDisplayName());
         m.put("createdAt",       mr.getCreatedAt() != null ? mr.getCreatedAt().toString().substring(0, 16).replace('T', ' ') : null);
         m.put("stepNew",         mr.getStepNew());
