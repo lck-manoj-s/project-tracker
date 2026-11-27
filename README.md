@@ -43,23 +43,27 @@ The app has no separate frontend build. Pages are server-rendered JSPs that shar
 ## Project Structure
 
 ```
-src/main/java/com/manoj/tasksmr/
-  controller/    Spring MVC controllers (Task, Mr, Dashboard, History, TimeSheet, Search, Home,
-                 error) and ProductModelAdvice, which exposes the product list to every view
-  model/         JPA entities: Task, MergeRequest, TaskStatusHistory, MrStatusHistory,
-                 DeploymentStatusHistory, TimeSheetEntry
-  repository/    Spring Data repositories
-  service/       Business logic (TaskService, MrService, TimeSheetService, and implementations)
-  specification/ JPA Specifications for dynamic filtering
-  dto/           Filter DTOs and save-result wrappers
-  enums/         TaskStatus, MrStatus, DeploymentStatus, Priority, Product, MrLinked
-src/main/resources/
-  application.properties        shared config (JPA, JSP, logging) and default active profile
-  application-local.properties  local dev datasource
-  application-live.properties   live (Tomcat-deployed) datasource
-src/main/webapp/css/            shared stylesheets: lists.css, task-list.css, timesheet.css, forms.css
-src/main/webapp/WEB-INF/views/  JSP views: tasks/, mr/, history/, timesheet/, dashboard.jsp, layout/
-deploy.sh                       builds the WAR and deploys it to a local Homebrew Tomcat
+TasksAndMR/
+├── src/main/java/com/manoj/tasksmr/
+│   ├── controller/      Spring MVC controllers (Task, Mr, Dashboard, History, TimeSheet,
+│   │                    Search, Home, error) and ProductModelAdvice, which exposes the
+│   │                    product list to every view
+│   ├── model/           JPA entities: Task, MergeRequest, TaskStatusHistory, MrStatusHistory,
+│   │                    DeploymentStatusHistory, TimeSheetEntry
+│   ├── repository/      Spring Data repositories
+│   ├── service/         Business logic (TaskService, MrService, TimeSheetService, implementations)
+│   ├── specification/   JPA Specifications for dynamic filtering
+│   ├── dto/             Filter DTOs and save-result wrappers
+│   └── enums/           TaskStatus, MrStatus, DeploymentStatus, Priority, Product, MrLinked
+├── src/main/resources/
+│   ├── application.properties         Shared config (JPA, JSP, logging), default profile
+│   ├── application-local.properties   Local dev datasource
+│   └── application-live.properties    Live (Tomcat-deployed) datasource
+├── src/main/webapp/
+│   ├── css/                           Shared stylesheets: lists, task-list, timesheet, forms
+│   └── WEB-INF/views/                 JSP views: tasks/, mr/, history/, timesheet/,
+│                                      dashboard.jsp, layout/
+└── deploy.sh                          Builds the WAR and deploys it to a local Homebrew Tomcat
 ```
 
 Shared styles live in `src/main/webapp/css/`. `lists.css` holds pills, segmented tabs, filter bars, pager buttons, panel headers, and pipeline steps. `task-list.css` holds priority bars, `timesheet.css` holds day headers and log rows, and `forms.css` holds form layout. Page-specific logic stays in each JSP.
