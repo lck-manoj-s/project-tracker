@@ -15,7 +15,11 @@ public enum Product {
     PAYROLL("Payroll", "pill-green"),
     BOOKS("Books", "pill-purple"),
     SPEND("Spend", "pill-pink"),
-    CALCULATOR("Calculator", "pill-amber");
+    CALCULATOR("Calculator", "pill-amber"),
+    I18N("I18N", "pill-teal"),
+    ZERP_ENTITY_META("ZERP EM", "pill-blue"),
+    EDITION_MATRIX("Edition Matrix", "pill-coral"),
+	DATA_DICTIONARY("ZB DD", "pill-brown");
 
     private final String displayName;
     private final String pillClass;

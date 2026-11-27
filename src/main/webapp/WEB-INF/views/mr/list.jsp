@@ -113,7 +113,7 @@
                         <th>MR</th>
                         <th>Name</th>
                         <th>Pipeline</th>
-                        <th>Linked</th>
+                        <c:if test="${activeTab != 'other'}"><th>Linked</th></c:if>
                         <th>Deployment</th>
                         <c:if test="${canIgnore != 'false'}"><th>Can Ignore</th></c:if>
                         <th>Created</th>
@@ -123,7 +123,7 @@
                 <tbody>
                     <c:choose>
                         <c:when test="${empty mrs}">
-                            <tr><td colspan="${8 + (canIgnore != 'false' ? 1 : 0) + (showProductBadge ? 1 : 0)}" class="text-center text-muted py-3">
+                            <tr><td colspan="${7 + (activeTab != 'other' ? 1 : 0) + (canIgnore != 'false' ? 1 : 0) + (showProductBadge ? 1 : 0)}" class="text-center text-muted py-3">
                                 <i class="bi bi-inbox me-1"></i>No MRs found
                             </td></tr>
                         </c:when>
@@ -178,11 +178,13 @@
                                             <span class="step pipeline-step ${mr.stepMerged      ? 'step-done' : 'step-todo'}" data-status="MERGED"       title="Merged">M</span>
                                         </div>
                                     </td>
+                                    <c:if test="${activeTab != 'other'}">
                                     <td class="align-middle">
                                         <span class="pill ${mr.mrLinked.name() == 'LINKED' ? 'pill-green' : mr.mrLinked.name() == 'NOT_LINKED' ? 'pill-red' : 'pill-gray'}">
                                             ${mr.mrLinked.displayName}
                                         </span>
                                     </td>
+                                    </c:if>
                                     <td class="align-middle">
                                         <c:set var="localTitle" value="Local" />
                                         <c:if test="${not empty mr.movedToLocalAt}">

@@ -27,8 +27,8 @@ The app has no separate frontend build. Pages are server-rendered JSPs that shar
 
 - **Tasks:** each task has a description, priority (`Low`, `Medium`, `High`), an optional due date, and a status. Statuses are `Yet to Start` → `Identifying Issue` → `Fixing` → `MR Created` → `Done`, plus `Reworking`, `Halted`, and `Paused`. Every status change is recorded in the task history.
 - **Task list tabs:** `Active`, `Completed` (Done), and `Parked` (Halted and Paused). Priority appears as a colored left-edge bar on each row, and linked MRs appear as product-colored pills.
-- **Merge requests:** each MR belongs to a product (`Payroll`, `Books`, `Spend`, or `Calculator`) and moves through one pipeline: `New` → `Reviewed` → `DI Completed` → `GTM` → `RTM` → `Merged`. Every stage change is recorded in the MR history.
-- **MR tabs:** `Payroll`, `Books`, and `Other MRs`. The Other tab lists every product without its own tab (currently Spend and Calculator) and shows a Product column. Filters cover status, linked state, and the Can Ignore flag.
+- **Merge requests:** each MR belongs to a product (`Payroll`, `Books`, `Spend`, `Calculator`, `I18N`, `ZERP Entity Meta`, or `Edition Matrix`) and moves through one pipeline: `New` → `Reviewed` → `DI Completed` → `GTM` → `RTM` → `Merged`. Every stage change is recorded in the MR history.
+- **MR tabs:** `Payroll`, `Books`, and `Other MRs`. The Other tab lists every product without its own tab (currently Spend, Calculator, I18N, ZERP Entity Meta, and Edition Matrix) and shows a Product column. Filters cover status, linked state, and the Can Ignore flag.
 - **Can Ignore:** an MR can be flagged as ignorable. Ignorable MRs are counted separately on the dashboard and are left out of the active pipeline charts.
 - **Deployment tracking:** each MR has a deployment status (`Not Deployed`, `Local`, `Pre`, `IDC`), with timestamps for each environment. The Activity page has a Deployment tab for these changes.
 - **Multiple MRs per task:** a task can have any number of linked MRs in any product mix. An MR belongs to at most one task.
@@ -43,23 +43,27 @@ The app has no separate frontend build. Pages are server-rendered JSPs that shar
 ## Project Structure
 
 ```
-src/main/java/com/manoj/tasksmr/
-  controller/    Spring MVC controllers (Task, Mr, Dashboard, History, TimeSheet, Search, Home,
-                 error) and ProductModelAdvice, which exposes the product list to every view
-  model/         JPA entities: Task, MergeRequest, TaskStatusHistory, MrStatusHistory,
-                 DeploymentStatusHistory, TimeSheetEntry
-  repository/    Spring Data repositories
-  service/       Business logic (TaskService, MrService, TimeSheetService, and implementations)
-  specification/ JPA Specifications for dynamic filtering
-  dto/           Filter DTOs and save-result wrappers
-  enums/         TaskStatus, MrStatus, DeploymentStatus, Priority, Product, MrLinked
-src/main/resources/
-  application.properties        shared config (JPA, JSP, logging) and default active profile
-  application-local.properties  local dev datasource
-  application-live.properties   live (Tomcat-deployed) datasource
-src/main/webapp/css/            shared stylesheets: lists.css, task-list.css, timesheet.css, forms.css
-src/main/webapp/WEB-INF/views/  JSP views: tasks/, mr/, history/, timesheet/, dashboard.jsp, layout/
-deploy.sh                       builds the WAR and deploys it to a local Homebrew Tomcat
+TasksAndMR/
+├── src/main/java/com/manoj/tasksmr/
+│   ├── controller/      Spring MVC controllers (Task, Mr, Dashboard, History, TimeSheet,
+│   │                    Search, Home, error) and ProductModelAdvice, which exposes the
+│   │                    product list to every view
+│   ├── model/           JPA entities: Task, MergeRequest, TaskStatusHistory, MrStatusHistory,
+│   │                    DeploymentStatusHistory, TimeSheetEntry
+│   ├── repository/      Spring Data repositories
+│   ├── service/         Business logic (TaskService, MrService, TimeSheetService, implementations)
+│   ├── specification/   JPA Specifications for dynamic filtering
+│   ├── dto/             Filter DTOs and save-result wrappers
+│   └── enums/           TaskStatus, MrStatus, DeploymentStatus, Priority, Product, MrLinked
+├── src/main/resources/
+│   ├── application.properties         Shared config (JPA, JSP, logging), default profile
+│   ├── application-local.properties   Local dev datasource
+│   └── application-live.properties    Live (Tomcat-deployed) datasource
+├── src/main/webapp/
+│   ├── css/                           Shared stylesheets: lists, task-list, timesheet, forms
+│   └── WEB-INF/views/                 JSP views: tasks/, mr/, history/, timesheet/,
+│                                      dashboard.jsp, layout/
+└── deploy.sh                          Builds the WAR and deploys it to a local Homebrew Tomcat
 ```
 
 Shared styles live in `src/main/webapp/css/`. `lists.css` holds pills, segmented tabs, filter bars, pager buttons, panel headers, and pipeline steps. `task-list.css` holds priority bars, `timesheet.css` holds day headers and log rows, and `forms.css` holds form layout. Page-specific logic stays in each JSP.
@@ -135,4 +139,4 @@ Shortcuts use the Ctrl key alone, with no Shift, Alt, or Cmd.
 ### Interface
 
 - **Sidebar:** collapsible and collapsed by default, with a solid indigo logo tile. It holds the six page links, the search button, the three quick-create actions, and the weekly hours total. Expanding it shows labels and group headings, and the state is remembered in the browser.
-- **Colors:** a light indigo background (`#eef0f8`) with white cards. Pills use a shared tinted palette: Payroll is green, Books is purple, Spend is pink, and Calculator is amber. Charts use blue for task and time series, teal for MR and daily-trend series, and indigo for hours by task.
+- **Colors:** a light indigo background (`#eef0f8`) with white cards. Pills use a shared tinted palette: Payroll is green, Books is purple, Spend is pink, Calculator is amber, I18N is teal, ZERP Entity Meta is blue, and Edition Matrix is coral. Charts use blue for task and time series, teal for MR and daily-trend series, and indigo for hours by task.
