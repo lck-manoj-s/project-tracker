@@ -178,6 +178,7 @@
         .side-link.nav-activity  .action-icon { background: #BA7517; }
         .side-link.nav-timesheet .action-icon { background: #1D9E75; }
         .side-link.nav-reports   .action-icon { background: #D85A30; }
+        .side-link.nav-approvers .action-icon { background: #0F6E56; }
         .action-btn.action-task .action-icon { background: var(--bs-primary); }
         .action-btn.action-mr   .action-icon { background: #378ADD; }
         .action-btn.action-time .action-icon { background: #1D9E75; }
@@ -460,6 +461,10 @@
                 <span class="action-icon"><i class="bi bi-git"></i></span>
                 <span class="side-label">New MR</span>
             </a>
+            <a class="side-link nav-approvers ${pageContext.request.servletPath.startsWith('/approvers') ? 'active' : ''}" href="/approvers" title="Approvers">
+                <span class="action-icon"><i class="bi bi-person-check-fill"></i></span>
+                <span class="side-label">Approvers</span>
+            </a>
             <a class="action-btn action-time" href="/timesheet/new" title="Add time entry (Ctrl+L)">
                 <span class="action-icon"><i class="bi bi-clock-history"></i></span>
                 <span class="side-label">Add time entry</span>
@@ -556,7 +561,7 @@
         overlay.classList.add('d-none');
     }
 
-    function iconFor(type) { return type === 'task' ? 'bi-list-task' : 'bi-git'; }
+    function iconFor(type) { return type === 'task' ? 'bi-list-task' : type === 'approver' ? 'bi-person-check' : 'bi-git'; }
 
     function renderResults(items, query) {
         activeIndex = -1;

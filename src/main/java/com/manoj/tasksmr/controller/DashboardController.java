@@ -458,6 +458,31 @@ public class DashboardController {
         model.addAttribute("mrsReadyForGtm",  mrsReadyForGtm);
         model.addAttribute("mrsReadyForRtm",  mrsReadyForRtm);
 
+        // MRs waiting for thumbs up: approvers assigned, not all approved yet (TU not done).
+        // Pending approver user names are passed as one comma-separated string for the copy action.
+        List<Map<String, Object>> mrsWaitingTu = new ArrayList<>();
+        for (MergeRequest mr : allActiveMrs) {
+            if (mr.getStatus() == MrStatus.MERGED || Boolean.TRUE.equals(mr.getTuDone())) continue;
+            List<com.manoj.tasksmr.model.ApprovalStatus> approvals = mrService.getApprovals(mr);
+            List<com.manoj.tasksmr.model.ApprovalStatus> pending = approvals.stream()
+                    .filter(a -> !Boolean.TRUE.equals(a.getApproved())).toList();
+            if (approvals.isEmpty() || pending.isEmpty()) continue;
+
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("mrSerialNumber", mr.getMrSerialNumber());
+            item.put("mrNumber",       mr.getMrNumber());
+            item.put("mrUrl",          mr.getMr());
+            item.put("name",           mr.getName() != null ? mr.getName() : "");
+            item.put("product",        mr.getProduct().getDisplayName());
+            item.put("productKey",     mr.getProduct().name());
+            item.put("productPillClass", mr.getProduct().getPillClass());
+            item.put("pendingUsers",   pending.stream().map(a -> a.getApprover().getUserName()).collect(Collectors.joining(",")));
+            item.put("approvedCount",  approvals.size() - pending.size());
+            item.put("totalApprovers", approvals.size());
+            mrsWaitingTu.add(item);
+        }
+        model.addAttribute("mrsWaitingTu", mrsWaitingTu);
+
         // New components
         model.addAttribute("recentTaskActivity", recentTaskActivity);
         model.addAttribute("staleTasks",         staleTasks);

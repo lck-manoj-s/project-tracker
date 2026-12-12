@@ -80,6 +80,14 @@ public class MergeRequest {
     @Column(name = "status", nullable = false)
     private MrStatus status = MrStatus.NEW;
 
+    /**
+     * TU (thumbs up) is done once every approver assigned to this MR has approved. It is
+     * stored (not derived) so MRs that predate the approvals feature can be backfilled as
+     * done. GTM and later stages can only be set while this is true.
+     */
+    @Column(name = "tu_done", nullable = false)
+    private Boolean tuDone = false;
+
     @CreationTimestamp
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;
@@ -120,6 +128,8 @@ public class MergeRequest {
     @Transient public boolean getStepNew()         { return isStageReached(MrStatus.NEW); }
     @Transient public boolean getStepReviewed()    { return isStageReached(MrStatus.REVIEWED); }
     @Transient public boolean getStepDiCompleted() { return isStageReached(MrStatus.DI_COMPLETED); }
+    /** TU step is done when every approver has approved (not just when the stage is reached). */
+    @Transient public boolean getStepTu()          { return Boolean.TRUE.equals(tuDone); }
     @Transient public boolean getStepGtm()         { return isStageReached(MrStatus.GTM); }
     @Transient public boolean getStepRtm()         { return isStageReached(MrStatus.RTM); }
     @Transient public boolean getStepMerged()      { return isStageReached(MrStatus.MERGED); }

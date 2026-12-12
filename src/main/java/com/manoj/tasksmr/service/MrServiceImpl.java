@@ -3,9 +3,13 @@ package com.manoj.tasksmr.service;
 import com.manoj.tasksmr.dto.MrFilterDTO;
 import com.manoj.tasksmr.enums.DeploymentStatus;
 import com.manoj.tasksmr.enums.MrStatus;
+import com.manoj.tasksmr.model.ApprovalStatus;
+import com.manoj.tasksmr.model.Approver;
 import com.manoj.tasksmr.model.DeploymentStatusHistory;
 import com.manoj.tasksmr.model.MergeRequest;
 import com.manoj.tasksmr.model.MrStatusHistory;
+import com.manoj.tasksmr.repository.ApprovalStatusRepository;
+import com.manoj.tasksmr.repository.ApproverRepository;
 import com.manoj.tasksmr.repository.DeploymentStatusHistoryRepository;
 import com.manoj.tasksmr.repository.MergeRequestRepository;
 import com.manoj.tasksmr.repository.MrStatusHistoryRepository;
@@ -32,6 +36,8 @@ public class MrServiceImpl implements MrService {
     private final MrStatusHistoryRepository         mrStatusHistoryRepository;
     private final DeploymentStatusHistoryRepository deploymentStatusHistoryRepository;
     private final TaskService                       taskService;
+    private final ApprovalStatusRepository          approvalStatusRepository;
+    private final ApproverRepository                approverRepository;
 
     @Override
     @Transactional(readOnly = true)
@@ -86,6 +92,7 @@ public class MrServiceImpl implements MrService {
      */
     @Override
     public MergeRequest saveMr(MergeRequest mr) {
+        requireTuForStage(mr.getStatus(), mr.getTuDone());
         MrStatus previousStatus = null;
         DeploymentStatus previousDeploymentStatus = null;
         if (mr.getMrSerialNumber() != null) {
@@ -101,6 +108,7 @@ public class MrServiceImpl implements MrService {
             });
         }
         applyDeploymentTimestamps(mr, mr.getDeploymentStatus());
+        resetApprovalsBeforeTu(mr, previousStatus, mr.getStatus());
 
         MergeRequest saved = mrRepository.save(mr);
 
@@ -144,8 +152,10 @@ public class MrServiceImpl implements MrService {
         if (previousStatus == newStatus) {
             return previousStatus; // no-op, nothing to record
         }
+        requireTuForStage(newStatus, mr.getTuDone());
 
         mr.setStatus(newStatus);
+        resetApprovalsBeforeTu(mr, previousStatus, newStatus);
         MergeRequest saved = mrRepository.save(mr);
         taskService.autoTransitionIfMerged(saved);
 
@@ -200,5 +210,105 @@ public class MrServiceImpl implements MrService {
         if (newStatus.ordinal() >= DeploymentStatus.IDC.ordinal() && mr.getMovedToIdcAt() == null) {
             mr.setMovedToIdcAt(now);
         }
+    }
+
+    // ── TU (approvals) ────────────────────────────────────────────────────────
+
+    /**
+     * Moving an MR to a stage before TU resets every approval to pending and clears TU.
+     * The approvers stay assigned; they just have to approve again once the MR is back at TU.
+     */
+    private void resetApprovalsBeforeTu(MergeRequest mr, MrStatus previous, MrStatus next) {
+        if (next == null || next.ordinal() >= MrStatus.TU.ordinal() || previous == next) return;
+        // A brand-new MR has no saved approvals yet, so there is nothing to reset
+        if (mr.getMrSerialNumber() != null) {
+            for (ApprovalStatus a : approvalStatusRepository.findByMr(mr)) {
+                if (Boolean.TRUE.equals(a.getApproved())) {
+                    a.setApproved(false);
+                    approvalStatusRepository.save(a);
+                }
+            }
+        }
+        mr.setTuDone(false);
+    }
+
+    /** GTM and every later stage require TU to be done. */
+    private void requireTuForStage(MrStatus stage, Boolean tuDone) {
+        if (stage != null && stage.ordinal() >= MrStatus.GTM.ordinal() && !Boolean.TRUE.equals(tuDone)) {
+            throw new IllegalStateException("All approvers must approve (TU) before moving to GTM.");
+        }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ApprovalStatus> getApprovals(MergeRequest mr) {
+        return approvalStatusRepository.findByMr(mr);
+    }
+
+    @Override
+    public void syncApprovers(MergeRequest mr, List<Long> approverIds) {
+        List<Long> wanted = approverIds == null ? List.of() : approverIds;
+        List<ApprovalStatus> existing = approvalStatusRepository.findByMr(mr);
+
+        // Remove approvers no longer selected
+        for (ApprovalStatus a : existing) {
+            if (!wanted.contains(a.getApprover().getId())) {
+                approvalStatusRepository.delete(a);
+            }
+        }
+        // Add newly selected approvers (not yet approved)
+        for (Long approverId : wanted) {
+            boolean present = existing.stream().anyMatch(a -> a.getApprover().getId().equals(approverId));
+            if (!present) {
+                Approver approver = approverRepository.findById(approverId)
+                        .orElseThrow(() -> new IllegalArgumentException("Approver not found: " + approverId));
+                ApprovalStatus row = new ApprovalStatus();
+                row.setApprover(approver);
+                row.setMr(mr);
+                row.setApproved(false);
+                approvalStatusRepository.save(row);
+            }
+        }
+        recomputeTu(mr);
+    }
+
+    @Override
+    public MergeRequest setApproval(Long mrId, Long approverId, boolean approved) {
+        MergeRequest mr = mrRepository.findById(mrId)
+                .orElseThrow(() -> new IllegalArgumentException("MR not found: " + mrId));
+        ApprovalStatus row = approvalStatusRepository.findByMr(mr).stream()
+                .filter(a -> a.getApprover().getId().equals(approverId))
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Approver " + approverId + " is not assigned to MR " + mrId));
+        row.setApproved(approved);
+        approvalStatusRepository.save(row);
+        recomputeTu(mr);
+        return mrRepository.save(mr);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Approver> getAllApprovers() {
+        return approverRepository.findAllByOrderByNameAsc();
+    }
+
+    /** TU is done when there is at least one approver and every assigned approver has approved. */
+    private void recomputeTu(MergeRequest mr) {
+        List<ApprovalStatus> rows = approvalStatusRepository.findByMr(mr);
+        boolean done = !rows.isEmpty() && rows.stream().allMatch(a -> Boolean.TRUE.equals(a.getApproved()));
+        mr.setTuDone(done);
+
+        // An approval revoked after GTM (or later) must not leave the MR past TU: move it back to TU
+        // and record that in the history, so the stage matches the approvals again.
+        MrStatus previous = mr.getStatus();
+        if (!done && previous != null && previous.ordinal() >= MrStatus.GTM.ordinal()) {
+            mr.setStatus(MrStatus.TU);
+            MrStatusHistory history = new MrStatusHistory();
+            history.setMergeRequest(mr);
+            history.setPreviousStatus(previous);
+            history.setNewStatus(MrStatus.TU);
+            mrStatusHistoryRepository.save(history);
+        }
+        mrRepository.save(mr);
     }
 }

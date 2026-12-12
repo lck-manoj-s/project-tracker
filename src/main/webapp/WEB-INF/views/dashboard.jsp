@@ -127,6 +127,10 @@
                         <i class="bi bi-eye-slash"></i>Not reviewed
                         <span class="pill pill-red">${mrsWaitingLongest.size()}</span>
                     </button>
+                    <button type="button" class="segmented-item" data-attn-tab="tu">
+                        <i class="bi bi-hand-thumbs-up"></i>Waiting for TU
+                        <span class="pill pill-amber">${mrsWaitingTu.size()}</span>
+                    </button>
                     <button type="button" class="segmented-item" data-attn-tab="gtm">
                         <i class="bi bi-patch-check"></i>Ready for GTM
                         <span class="pill pill-green">${mrsReadyForGtm.size()}</span>
@@ -194,6 +198,32 @@
                     </c:choose>
                 </div>
 
+                <%-- Waiting for TU: copy the thumbs-up request per pending approver, next to each MR --%>
+                <div data-attn-pane="tu" hidden>
+                    <c:choose>
+                        <c:when test="${empty mrsWaitingTu}">
+                            <p class="text-muted text-center py-3 mb-0 small"><i class="bi bi-check2-all me-1"></i>No MRs waiting for thumbs up</p>
+                        </c:when>
+                        <c:otherwise>
+                            <ul class="list-group list-group-flush" style="max-height:300px;overflow-y:auto;">
+                                <c:forEach var="mr" items="${mrsWaitingTu}">
+                                    <li class="list-group-item d-flex justify-content-between align-items-center py-2 px-2 small">
+                                        <span class="d-flex align-items-center gap-2 text-truncate">
+                                            <span class="pill ${mr.productPillClass}">${mr.product}</span>
+                                            <a href="/mrs/edit/${mr.mrSerialNumber}" class="text-decoration-none fw-semibold">${fn:replace(mr.mrNumber, 'MR-', '')}</a>
+                                            <button type="button" class="copy-mr-btn copy-tu-btn" title="Copy thumbs-up request"
+                                                    data-mr="${fn:replace(mr.mrNumber, 'MR-', '')}" data-url="${mr.mrUrl}"
+                                                    data-users="${mr.pendingUsers}" onclick="copyTuRequest(this)"><i class="bi bi-clipboard"></i></button>
+                                            <c:if test="${not empty mr.name}"><span class="text-muted text-truncate">— ${mr.name}</span></c:if>
+                                        </span>
+                                        <span class="pill pill-gray">${mr.approvedCount}/${mr.totalApprovers} approved</span>
+                                    </li>
+                                </c:forEach>
+                            </ul>
+                        </c:otherwise>
+                    </c:choose>
+                </div>
+
                 <%-- Ready for RTM: per-row copy --%>
                 <div data-attn-pane="rtm" hidden>
                     <c:choose>
@@ -207,9 +237,9 @@
                                         <span class="d-flex align-items-center gap-2 text-truncate">
                                             <span class="pill ${mr.product.pillClass}">${mr.product.displayName}</span>
                                             <a href="/mrs/edit/${mr.mrSerialNumber}" class="text-decoration-none fw-semibold">${fn:replace(mr.mrNumber, 'MR-', '')}</a>
+                                            <button type="button" class="copy-mr-btn" data-mr="${fn:replace(mr.mrNumber, 'MR-', '')}" onclick="copyMrMd(this)" title="Copy number"><i class="bi bi-clipboard"></i></button>
                                             <c:if test="${not empty mr.name}"><span class="text-muted text-truncate">— ${mr.name}</span></c:if>
                                         </span>
-                                        <button type="button" class="copy-mr-btn" data-mr="${fn:replace(mr.mrNumber, 'MR-', '')}" data-url="${mr.mr}" data-desc="${fn:escapeXml(mr.name)}" onclick="copyMrMd(this)"><i class="bi bi-clipboard"></i></button>
                                     </li>
                                 </c:forEach>
                             </ul>
@@ -576,14 +606,28 @@
 </script>
 
 <script>
-// Copy format: [MR number](link) - short description
+// Selected-row copy format: [MR number](link) - short description
+// Thumbs-up request: one message per pending approver, separated by a blank line
+function copyTuRequest(btn) {
+    var num = btn.dataset.mr, url = btn.dataset.url;
+    var users = (btn.dataset.users || '').split(',').filter(Boolean);
+    var text = users.map(function (u) {
+        return 'Hello @' + u + ',\n\nI have made changes in the [' + num + '](' + url + '). Please review the changes and add thumbs up.';
+    }).join('\n\n');
+    navigator.clipboard.writeText(text).then(function () {
+        var i = btn.querySelector('i');
+        i.className = 'bi bi-clipboard-check';
+        setTimeout(function () { i.className = 'bi bi-clipboard'; }, 2000);
+    });
+}
+
 function mrCopyLine(num, url, desc) {
     var line = '[' + num + '](' + url + ')';
     return desc ? line + ' - ' + desc : line;
 }
 
 function copyMrMd(btn) {
-    navigator.clipboard.writeText(mrCopyLine(btn.dataset.mr, btn.dataset.url, btn.dataset.desc)).then(function () {
+    navigator.clipboard.writeText(btn.dataset.mr).then(function () {
         var i = btn.querySelector('i');
         i.className = 'bi bi-clipboard-check';
         setTimeout(function () { i.className = 'bi bi-clipboard'; }, 2000);

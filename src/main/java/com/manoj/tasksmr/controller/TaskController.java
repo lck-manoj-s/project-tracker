@@ -225,6 +225,7 @@ public class TaskController {
         m.put("stepNew",         mr.getStepNew());
         m.put("stepReviewed",    mr.getStepReviewed());
         m.put("stepDiCompleted", mr.getStepDiCompleted());
+        m.put("stepTu", mr.getStepTu());
         m.put("stepGtm",         mr.getStepGtm());
         m.put("stepRtm",         mr.getStepRtm());
         m.put("stepMerged",      mr.getStepMerged());

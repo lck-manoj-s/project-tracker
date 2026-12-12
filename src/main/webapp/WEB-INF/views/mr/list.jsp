@@ -171,6 +171,8 @@
                                             <span class="step-arrow">›</span>
                                             <span class="step pipeline-step ${mr.stepDiCompleted ? 'step-done' : 'step-todo'}" data-status="DI_COMPLETED" title="DI Completed">DI</span>
                                             <span class="step-arrow">›</span>
+                                            <span class="step pipeline-step tu-step ${mr.stepTu          ? 'step-done' : 'step-todo'}" data-status="TU"           title="TU: click to record approvals">TU</span>
+                                            <span class="step-arrow">›</span>
                                             <span class="step pipeline-step ${mr.stepGtm         ? 'step-done' : 'step-todo'}" data-status="GTM"          title="GTM">GTM</span>
                                             <span class="step-arrow">›</span>
                                             <span class="step pipeline-step ${mr.stepRtm         ? 'step-done' : 'step-todo'}" data-status="RTM"          title="RTM">RTM</span>
@@ -325,7 +327,7 @@ document.getElementById('mrFilterForm').addEventListener('submit', function () {
 });
 
 // Pipeline stage order — used to redraw an entire row's badges from a single status value
-var PIPELINE_STAGES = ['NEW', 'REVIEWED', 'DI_COMPLETED', 'GTM', 'RTM', 'MERGED'];
+var PIPELINE_STAGES = ['NEW', 'REVIEWED', 'DI_COMPLETED', 'TU', 'GTM', 'RTM', 'MERGED'];
 
 function applyPipelineStatus(container, status) {
     var idx = PIPELINE_STAGES.indexOf(status);
@@ -338,7 +340,7 @@ function applyPipelineStatus(container, status) {
 }
 
 // Pipeline step click — jumps the MR directly to the clicked stage (forward or backward)
-document.querySelectorAll('.pipeline-step').forEach(function (step) {
+document.querySelectorAll('.pipeline-step:not(.tu-step)').forEach(function (step) {
     step.addEventListener('click', function (e) {
         e.stopPropagation();
         var row       = step.closest('tr');
@@ -352,9 +354,9 @@ document.querySelectorAll('.pipeline-step').forEach(function (step) {
 
         applyPipelineStatus(container, status); // optimistic
         fetch('/mrs/' + mrId + '/status/' + status, { method: 'POST' })
-            .then(function (r) { if (!r.ok) throw new Error('Update failed'); return r.json(); })
+            .then(function (r) { if (!r.ok) return r.json().then(function (e) { throw new Error(e.error || 'Update failed'); }); return r.json(); })
             .then(function (d) { applyPipelineStatus(container, d.status); })
-            .catch(function () { applyPipelineStatus(container, prevStatus || 'NEW'); });
+            .catch(function (e) { alert(e.message); applyPipelineStatus(container, prevStatus || 'NEW'); });
     });
 });
 
@@ -391,6 +393,63 @@ document.querySelectorAll('.deploy-step').forEach(function (step) {
             .then(function (d) { applyDeploymentStatus(container, d.status); })
             .catch(function () { applyDeploymentStatus(container, prevStatus); });
     });
+});
+
+// ── TU approvals popover: tick approvers on the list, no page change ──
+var tuPop = null, tuChanged = false;
+function escTu(v) { return String(v).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function closeTuPopover() {
+    if (tuPop) { tuPop.remove(); tuPop = null; }
+    if (tuChanged) { tuChanged = false; location.reload(); }
+}
+function loadTuPopover(mrId) {
+    fetch('/mrs/' + mrId + '/approvals')
+        .then(function (r) { return r.json(); })
+        .then(function (rows) {
+            if (!tuPop) return;
+            var html = '<div class="section-label mb-2">Approvals</div>';
+            if (!rows.length) {
+                html += '<div class="text-muted small">No approvers on this MR. Add them from the MR edit page.</div>';
+            }
+            rows.forEach(function (a) {
+                html += '<div class="d-flex justify-content-between align-items-center gap-3 py-1">'
+                     +  '<span>' + escTu(a.name) + '</span>'
+                     +  '<button type="button" class="btn btn-sm py-0 px-2 ' + (a.approved ? 'btn-success' : 'btn-outline-secondary') + '"'
+                     +  ' data-approver-id="' + a.approverId + '" data-approved="' + a.approved + '">'
+                     +  (a.approved ? 'Approved' : 'Pending') + '</button></div>';
+            });
+            tuPop.innerHTML = html;
+            tuPop.querySelectorAll('button[data-approver-id]').forEach(function (b) {
+                b.addEventListener('click', function () {
+                    var next = b.dataset.approved !== 'true';
+                    fetch('/mrs/' + mrId + '/approval/' + b.dataset.approverId + '?approved=' + next, { method: 'POST' })
+                        .then(function (res) {
+                            if (!res.ok) { alert('Could not update approval.'); return; }
+                            tuChanged = true;
+                            loadTuPopover(mrId);
+                        });
+                });
+            });
+        });
+}
+document.querySelectorAll('.tu-step').forEach(function (step) {
+    step.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var mrId = step.closest('tr').dataset.mrId;
+        if (tuPop) closeTuPopover();
+        tuPop = document.createElement('div');
+        tuPop.className = 'card shadow p-3';
+        tuPop.style.cssText = 'position:absolute;z-index:1060;min-width:260px;font-size:12px;';
+        tuPop.innerHTML = '<div class="text-muted small">Loading…</div>';
+        var r = step.getBoundingClientRect();
+        tuPop.style.left = (window.scrollX + r.left) + 'px';
+        tuPop.style.top  = (window.scrollY + r.bottom + 6) + 'px';
+        document.body.appendChild(tuPop);
+        loadTuPopover(mrId);
+    });
+});
+document.addEventListener('click', function (e) {
+    if (tuPop && !tuPop.contains(e.target) && !e.target.closest('.tu-step')) closeTuPopover();
 });
 
 // canIgnore boolean toggle — exclude pipeline-step and deploy-step elements
@@ -484,6 +543,7 @@ function chainPipelineCell(mr) {
         { status: 'NEW',          label: 'N',   title: 'New',          val: mr.stepNew },
         { status: 'REVIEWED',     label: 'R',   title: 'Reviewed',     val: mr.stepReviewed },
         { status: 'DI_COMPLETED', label: 'DI',  title: 'DI Completed', val: mr.stepDiCompleted },
+        { status: 'TU',           label: 'TU',  title: 'TU',           val: mr.stepTu },
         { status: 'GTM',          label: 'GTM', title: 'GTM',          val: mr.stepGtm },
         { status: 'RTM',          label: 'RTM', title: 'RTM',          val: mr.stepRtm },
         { status: 'MERGED',       label: 'M',   title: 'Merged',       val: mr.stepMerged }
@@ -574,9 +634,9 @@ function renderChainPanel(data, kind) {
 
             applyPipelineStatus(container, status); // optimistic
             fetch('/mrs/' + mrId + '/status/' + status, { method: 'POST' })
-                .then(function (r) { if (!r.ok) throw new Error('Update failed'); return r.json(); })
+                .then(function (r) { if (!r.ok) return r.json().then(function (e) { throw new Error(e.error || 'Update failed'); }); return r.json(); })
                 .then(function (d) { applyPipelineStatus(container, d.status); })
-                .catch(function () { applyPipelineStatus(container, prevStatus); });
+                .catch(function (e) { alert(e.message); applyPipelineStatus(container, prevStatus); });
         });
     });
 
