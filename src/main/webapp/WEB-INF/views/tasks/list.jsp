@@ -430,7 +430,7 @@ document.getElementById('taskFilterForm').addEventListener('submit', function ()
     }
 
     // Pipeline stage order — used to redraw an entire MR's badges from a single status value
-    var PIPELINE_STAGES = ['NEW', 'REVIEWED', 'DI_COMPLETED', 'GTM', 'RTM', 'MERGED'];
+    var PIPELINE_STAGES = ['NEW', 'REVIEWED', 'DI_COMPLETED', 'TU', 'GTM', 'RTM', 'MERGED'];
 
     function applyPipelineStatus(container, status) {
         var idx = PIPELINE_STAGES.indexOf(status);
@@ -471,6 +471,7 @@ document.getElementById('taskFilterForm').addEventListener('submit', function ()
             { status: 'NEW',          label: 'N',   title: 'New',                   val: mr.stepNew },
             { status: 'REVIEWED',     label: 'R',   title: 'Reviewed',              val: mr.stepReviewed },
             { status: 'DI_COMPLETED', label: 'DI',  title: 'DI Completed',          val: mr.stepDiCompleted },
+            { status: 'TU',           label: 'TU',  title: 'TU',                    val: mr.stepTu },
             { status: 'GTM',          label: 'GTM', title: 'GTM',                   val: mr.stepGtm },
             { status: 'RTM',          label: 'RTM', title: 'RTM',                   val: mr.stepRtm },
             { status: 'MERGED',       label: 'M',   title: 'Merged',                val: mr.stepMerged }

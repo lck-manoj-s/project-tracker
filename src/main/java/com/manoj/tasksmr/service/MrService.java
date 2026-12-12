@@ -3,6 +3,8 @@ package com.manoj.tasksmr.service;
 import com.manoj.tasksmr.dto.MrFilterDTO;
 import com.manoj.tasksmr.enums.DeploymentStatus;
 import com.manoj.tasksmr.enums.MrStatus;
+import com.manoj.tasksmr.model.ApprovalStatus;
+import com.manoj.tasksmr.model.Approver;
 import com.manoj.tasksmr.model.MergeRequest;
 import org.springframework.data.domain.Page;
 
@@ -33,4 +35,20 @@ public interface MrService {
      * {@link #updateStatus}. Returns the MR's deployment status after the update.
      */
     DeploymentStatus updateDeploymentStatus(Long mrId, DeploymentStatus newStatus);
+
+    /** Approvals recorded for an MR (one row per assigned approver). */
+    List<ApprovalStatus> getApprovals(MergeRequest mr);
+
+    /**
+     * Makes the MR's approver set match {@code approverIds}: adds new approvers (not yet
+     * approved), removes unselected ones, keeps existing approval flags, then recomputes
+     * {@code tuDone}. The MR must already be saved.
+     */
+    void syncApprovers(MergeRequest mr, List<Long> approverIds);
+
+    /** Ticks or unticks one approver on an MR and recomputes {@code tuDone}. */
+    MergeRequest setApproval(Long mrId, Long approverId, boolean approved);
+
+    /** All approvers, active first, for the MR picker and the Approvers page. */
+    List<Approver> getAllApprovers();
 }

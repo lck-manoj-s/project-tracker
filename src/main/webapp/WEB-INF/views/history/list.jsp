@@ -261,6 +261,7 @@
                                                 <c:when test="${h.newStatus.name() == 'NEW'}"><span class="pill pill-gray">${h.newStatus.displayName}</span></c:when>
                                                 <c:when test="${h.newStatus.name() == 'REVIEWED'}"><span class="pill pill-teal">${h.newStatus.displayName}</span></c:when>
                                                 <c:when test="${h.newStatus.name() == 'DI_COMPLETED'}"><span class="pill pill-blue">${h.newStatus.displayName}</span></c:when>
+                                                <c:when test="${h.newStatus.name() == 'TU'}"><span class="pill pill-blue">${h.newStatus.displayName}</span></c:when>
                                                 <c:when test="${h.newStatus.name() == 'GTM'}"><span class="pill pill-amber">${h.newStatus.displayName}</span></c:when>
                                                 <c:when test="${h.newStatus.name() == 'RTM'}"><span class="pill pill-coral">${h.newStatus.displayName}</span></c:when>
                                                 <c:when test="${h.newStatus.name() == 'MERGED'}"><span class="pill pill-green">${h.newStatus.displayName}</span></c:when>

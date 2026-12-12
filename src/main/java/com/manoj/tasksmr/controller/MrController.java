@@ -5,6 +5,7 @@ import com.manoj.tasksmr.enums.DeploymentStatus;
 import com.manoj.tasksmr.enums.MrLinked;
 import com.manoj.tasksmr.enums.MrStatus;
 import com.manoj.tasksmr.enums.Product;
+import com.manoj.tasksmr.model.Approver;
 import com.manoj.tasksmr.model.MergeRequest;
 import com.manoj.tasksmr.service.MrService;
 import lombok.RequiredArgsConstructor;
@@ -191,6 +192,7 @@ public class MrController {
     public String saveMr(
             @ModelAttribute MergeRequest form,
             @RequestParam(required = false) Long parentMrId,
+            @RequestParam(name = "approverIds", required = false) List<Long> approverIds,
             RedirectAttributes ra) {
 
         // Duplicate URL check
@@ -221,10 +223,26 @@ public class MrController {
         mr.setCanIgnore(form.getCanIgnore());
         mr.setDeploymentStatus(form.getDeploymentStatus());
         mr.setMrLinked(form.getMrLinked());
-        mr.setStatus(form.getStatus());
         mr.setParentMr(parentMrId != null ? mrService.getMrById(parentMrId).orElse(null) : null);
 
-        MergeRequest saved = mrService.saveMr(mr);
+        // Approvers first, then the stage: syncing recomputes TU, and the GTM-or-later gate in
+        // saveMr must see the updated TU state. Setting the stage before syncing would let a
+        // GTM save persist before the gate runs.
+        MergeRequest saved;
+        try {
+            if (isEdit) {
+                mrService.syncApprovers(mr, approverIds);
+                mr.setStatus(form.getStatus());
+                saved = mrService.saveMr(mr);
+            } else {
+                mr.setStatus(form.getStatus());
+                saved = mrService.saveMr(mr);
+                mrService.syncApprovers(saved, approverIds);
+            }
+        } catch (IllegalStateException e) {
+            ra.addFlashAttribute("errorMessage", e.getMessage());
+            return isEdit ? "redirect:/mrs/edit/" + form.getMrSerialNumber() : "redirect:/mrs/new";
+        }
         ra.addFlashAttribute("successMessage", isEdit ? "MR updated successfully." : "MR created successfully.");
         return "redirect:/mrs/" + tabForProduct(saved.getProduct());
     }
@@ -272,6 +290,41 @@ public class MrController {
      * jumps to that stage — forward or backward). Records the transition in mr_status_history
      * for per-stage duration tracking. Returns the resulting status (name + display label).
      */
+    /** Approvers on one MR and whether each has approved — feeds the TU popover on the list page. */
+    @GetMapping("/{id}/approvals")
+    @ResponseBody
+    public List<Map<String, Object>> getApprovals(@PathVariable Long id) {
+        MergeRequest mr = mrService.getMrById(id)
+                .orElseThrow(() -> new IllegalArgumentException("MR not found: " + id));
+        List<Map<String, Object>> out = new ArrayList<>();
+        for (var a : mrService.getApprovals(mr)) {
+            Map<String, Object> m = new HashMap<>();
+            m.put("approverId", a.getApprover().getId());
+            m.put("name", a.getApprover().getName());
+            m.put("userName", a.getApprover().getUserName());
+            m.put("approved", Boolean.TRUE.equals(a.getApproved()));
+            out.add(m);
+        }
+        return out;
+    }
+
+    /** Ticks or unticks one approver on an MR (TU). Returns whether TU is now done. */
+    @PostMapping("/{id}/approval/{approverId}")
+    @ResponseBody
+    public ResponseEntity<Map<String, Object>> setApproval(
+            @PathVariable Long id,
+            @PathVariable Long approverId,
+            @RequestParam boolean approved) {
+        try {
+            MergeRequest mr = mrService.setApproval(id, approverId, approved);
+            Map<String, Object> response = new HashMap<>();
+            response.put("tuDone", mr.getTuDone());
+            return ResponseEntity.ok(response);
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().build();
+        }
+    }
+
     @PostMapping("/{id}/status/{status}")
     @ResponseBody
     public ResponseEntity<Map<String, Object>> setStatus(
@@ -285,7 +338,14 @@ public class MrController {
             return ResponseEntity.badRequest().build();
         }
 
-        MrStatus newStatus = mrService.updateStatus(id, target);
+        MrStatus newStatus;
+        try {
+            newStatus = mrService.updateStatus(id, target);
+        } catch (IllegalStateException e) {
+            Map<String, Object> error = new HashMap<>();
+            error.put("error", e.getMessage());
+            return ResponseEntity.status(409).body(error);
+        }
 
         Map<String, Object> response = new HashMap<>();
         response.put("status",      newStatus.name());
@@ -386,6 +446,7 @@ public class MrController {
         m.put("stepNew",         mr.getStepNew());
         m.put("stepReviewed",    mr.getStepReviewed());
         m.put("stepDiCompleted", mr.getStepDiCompleted());
+        m.put("stepTu", mr.getStepTu());
         m.put("stepGtm",         mr.getStepGtm());
         m.put("stepRtm",         mr.getStepRtm());
         m.put("stepMerged",      mr.getStepMerged());
@@ -414,6 +475,18 @@ public class MrController {
         model.addAttribute("deploymentStatusValues", DeploymentStatus.values());
         model.addAttribute("allMrs",         allMrs);
         model.addAttribute("isEdit",         isEdit);
+
+        // Approver picker: active approvers, plus any already assigned to this MR (so an
+        // assignment to a since-deactivated approver stays visible and can be unticked).
+        List<Long> assignedIds = isEdit && mr.getMrSerialNumber() != null
+                ? mrService.getApprovals(mr).stream().map(a -> a.getApprover().getId()).toList()
+                : List.of();
+        List<Approver> pickable = mrService.getAllApprovers().stream()
+                .filter(a -> Boolean.TRUE.equals(a.getActive()) || assignedIds.contains(a.getId()))
+                .toList();
+        model.addAttribute("approverOptions", pickable);
+        model.addAttribute("assignedApproverIds", assignedIds);
+        model.addAttribute("approvals", isEdit && mr.getMrSerialNumber() != null ? mrService.getApprovals(mr) : List.of());
     }
 
     private MrFilterDTO buildFilter(Product exactProduct, List<Product> excludeProducts,

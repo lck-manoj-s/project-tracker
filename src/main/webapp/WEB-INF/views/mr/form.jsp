@@ -229,6 +229,31 @@
 
                 </div>
 
+                <%-- Approvers (TU): searchable multi-select. Approvals are ticked on the MR list. --%>
+                <hr class="mr-section-divider"/>
+                <c:set var="approvedCount" value="0"/>
+                <c:forEach var="a" items="${approvals}"><c:if test="${a.approved}"><c:set var="approvedCount" value="${approvedCount + 1}"/></c:if></c:forEach>
+                <div class="mr-section-title d-flex justify-content-between align-items-center">
+                    <span><i class="bi bi-hand-thumbs-up me-1"></i>Approvers (TU)</span>
+                    <span class="small text-muted fw-normal">
+                        <c:if test="${not empty approvals}">${approvedCount} of ${fn:length(approvals)} approved</c:if>
+                    </span>
+                </div>
+
+                <div class="position-relative" id="approverPicker">
+                    <div id="approverBox" class="form-control d-flex flex-wrap align-items-center gap-2"
+                         style="min-height:44px;height:auto;cursor:text;padding:6px 10px;">
+                        <input type="text" id="approverText" autocomplete="off" placeholder="Search approvers by name or user name…"
+                               style="flex:1;min-width:220px;border:0;outline:0;background:transparent;font-size:inherit;"/>
+                    </div>
+                    <ul id="approverList" class="list-group position-absolute w-100 shadow"
+                        style="z-index:1050;max-height:220px;overflow-y:auto;display:none;top:100%;left:0;"></ul>
+                    <div id="approverIdsContainer"></div>
+                </div>
+                <div class="form-text mt-1 mb-0">
+                    TU is done when every selected approver has approved. Approvals are ticked on the MR list (TU step).
+                </div>
+
                 <hr class="mr-section-divider"/>
 
                 <%-- Parent MR --%>
@@ -329,6 +354,80 @@ var parentMrData = [
     </c:forEach>
 ];
 initMrTypeahead('parentMrText', 'parentMrId', 'parentMrList', 'parentMrClear', parentMrData);
+
+// ── Approvers multi-select ──
+var approverData = [
+    <c:forEach var="ap" items="${approverOptions}" varStatus="vs">
+        {id: ${ap.id}, name: '${fn:replace(fn:escapeXml(ap.name), "'", "\\'")}', userName: '${fn:replace(fn:escapeXml(ap.userName), "'", "\\'")}', active: ${ap.active}}${!vs.last ? ',' : ''}
+    </c:forEach>
+];
+var selectedApproverIds = [
+    <c:forEach var="id" items="${assignedApproverIds}" varStatus="vs">${id}${!vs.last ? ',' : ''}</c:forEach>
+];
+
+(function () {
+    var box   = document.getElementById('approverBox');
+    var txt   = document.getElementById('approverText');
+    var list  = document.getElementById('approverList');
+    var ids   = document.getElementById('approverIdsContainer');
+    var byId  = {};
+    approverData.forEach(function (a) { byId[a.id] = a; });
+
+    // Chips are rebuilt in front of the search input, so both share one box.
+    function renderChips() {
+        box.querySelectorAll('.approver-chip').forEach(function (c) { c.remove(); });
+        ids.innerHTML = '';
+        selectedApproverIds.forEach(function (id) {
+            var a = byId[id];
+            if (!a) return;
+            var hidden = document.createElement('input');
+            hidden.type = 'hidden'; hidden.name = 'approverIds'; hidden.value = id;
+            ids.appendChild(hidden);
+            var chip = document.createElement('span');
+            chip.className = 'approver-chip pill ' + (a.active ? 'pill-blue' : 'pill-gray');
+            chip.style.cssText = 'font-size:inherit;font-weight:500;padding:4px 10px;gap:6px;';
+            chip.innerHTML = '<span>' + a.name + (a.active ? '' : ' (inactive)') + '</span>'
+                + '<i class="bi bi-x-circle-fill" style="cursor:pointer;font-size:1rem;margin-left:6px;" title="Remove"></i>';
+            chip.querySelector('i').addEventListener('click', function (e) {
+                e.stopPropagation();
+                selectedApproverIds = selectedApproverIds.filter(function (x) { return x !== id; });
+                renderChips();
+            });
+            box.insertBefore(chip, txt);
+        });
+    }
+
+    function renderList(q) {
+        list.innerHTML = '';
+        var needle = (q || '').toLowerCase();
+        var matches = needle ? approverData.filter(function (a) {
+            return selectedApproverIds.indexOf(a.id) === -1 && a.active
+                && (a.name.toLowerCase().indexOf(needle) !== -1 || a.userName.toLowerCase().indexOf(needle) !== -1);
+        }).slice(0, 20) : [];
+        if (!matches.length) { list.style.display = 'none'; return; }
+        matches.forEach(function (a) {
+            var li = document.createElement('li');
+            li.className = 'list-group-item list-group-item-action py-2';
+            li.style.cursor = 'pointer';
+            li.textContent = a.name + ' (' + a.userName + ')';
+            li.addEventListener('mousedown', function (e) {
+                e.preventDefault();
+                selectedApproverIds.push(a.id);
+                txt.value = '';
+                renderChips();
+                list.style.display = 'none';
+                txt.focus();
+            });
+            list.appendChild(li);
+        });
+        list.style.display = 'block';
+    }
+
+    txt.addEventListener('input', function () { renderList(this.value); });
+    txt.addEventListener('blur', function () { setTimeout(function () { list.style.display = 'none'; }, 200); });
+    box.addEventListener('click', function () { txt.focus(); });
+    renderChips();
+})();
 </script>
 
 <%@include file="../layout/footer.jsp" %>

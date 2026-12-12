@@ -11,6 +11,7 @@ public enum MrStatus {
     NEW("New"),
     REVIEWED("Reviewed"),
     DI_COMPLETED("DI Completed"),
+    TU("TU"),
     GTM("GTM"),
     RTM("RTM"),
     MERGED("Merged");

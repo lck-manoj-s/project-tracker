@@ -62,22 +62,25 @@ public class TaskSpecification {
                 }
             }
 
-            // Filter 4: ALL associated MRs (any product) have reached (or not reached) the
-            // DI_COMPLETED pipeline stage, and the task has at least one MR. Since status is
+            // Filter 4: Yes = ALL associated MRs (any product) have reached the DI_COMPLETED
+            // stage (task has at least one MR); No = at least one MR has not reached it. Since status is
             // a sequential enum rather than a boolean column, "reached DI_COMPLETED" means
             // status IN {stages with ordinal >= DI_COMPLETED}.
             if (filter.getAllDiCompleted() != null) {
-                boolean diDone = Boolean.TRUE.equals(filter.getAllDiCompleted());
                 List<MrStatus> reached = statusesAtOrAfter(MrStatus.DI_COMPLETED);
+                Expression<Long> totalMrs  = mrCount(root, query, cb, null, null, false);
+                // MRs that have NOT reached DI_COMPLETED yet
+                Expression<Long> notReached = mrCount(root, query, cb, null, reached, true);
 
-                Expression<Long> totalMrs   = mrCount(root, query, cb, null, null, false);
-                // "mismatched" = MRs that do NOT satisfy the requested DI-completed state
-                Expression<Long> mismatched = mrCount(root, query, cb, null, reached, !diDone);
-
-                predicates.add(cb.and(
-                        cb.greaterThan(totalMrs, 0L),
-                        cb.equal(mismatched, 0L)
-                ));
+                if (Boolean.TRUE.equals(filter.getAllDiCompleted())) {
+                    // Yes: the task has MRs, and every one of them has reached DI_COMPLETED
+                    predicates.add(cb.and(
+                            cb.greaterThan(totalMrs, 0L),
+                            cb.equal(notReached, 0L)));
+                } else {
+                    // No: at least one linked MR has not reached DI_COMPLETED yet
+                    predicates.add(cb.greaterThan(notReached, 0L));
+                }
             }
 
             return cb.and(predicates.toArray(new Predicate[0]));

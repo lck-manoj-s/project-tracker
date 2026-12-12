@@ -1,7 +1,9 @@
 package com.manoj.tasksmr.controller;
 
+import com.manoj.tasksmr.model.Approver;
 import com.manoj.tasksmr.model.MergeRequest;
 import com.manoj.tasksmr.model.Task;
+import com.manoj.tasksmr.repository.ApproverRepository;
 import com.manoj.tasksmr.service.MrService;
 import com.manoj.tasksmr.service.TaskService;
 import lombok.RequiredArgsConstructor;
@@ -25,15 +27,20 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class SearchController {
 
-    private static final int MAX_RESULTS = 20;
+    /**
+     * Each type gets its own cap. A single shared cap let a broad query fill up with tasks
+     * before any MR or approver was reached, so those matches never showed.
+     */
+    private static final int MAX_PER_TYPE = 10;
 
     private final TaskService taskService;
     private final MrService   mrService;
+    private final ApproverRepository approverRepository;
 
     @GetMapping("/search")
     public Map<String, Object> search(@RequestParam(required = false) String q) {
-        List<Map<String, Object>> results = new ArrayList<>();
         Map<String, Object> response = new HashMap<>();
+        List<Map<String, Object>> results = new ArrayList<>();
         response.put("results", results);
 
         if (q == null || q.isBlank()) {
@@ -41,21 +48,54 @@ public class SearchController {
         }
         String needle = q.trim().toLowerCase();
 
-        for (Task t : taskService.getAllTasks()) {
-            if (results.size() >= MAX_RESULTS) break;
-            if (matchesTask(t, needle)) {
-                results.add(taskResult(t));
-            }
-        }
+        // Exact matches (task #, MR number, approver user name) come before partial matches
+        // within each type, so typing a full number or user name puts that item first.
+        List<Map<String, Object>> tasks = taskService.getAllTasks().stream()
+                .filter(t -> matchesTask(t, needle))
+                .sorted((a, b) -> Boolean.compare(!exactTask(b, needle), !exactTask(a, needle)))
+                .limit(MAX_PER_TYPE)
+                .map(this::taskResult)
+                .toList();
 
-        for (MergeRequest mr : mrService.getAllMrs()) {
-            if (results.size() >= MAX_RESULTS) break;
-            if (matchesMr(mr, needle)) {
-                results.add(mrResult(mr));
-            }
-        }
+        List<Map<String, Object>> mrs = mrService.getAllMrs().stream()
+                .filter(mr -> matchesMr(mr, needle))
+                .sorted((a, b) -> Boolean.compare(!exactMr(b, needle), !exactMr(a, needle)))
+                .limit(MAX_PER_TYPE)
+                .map(this::mrResult)
+                .toList();
 
+        List<Map<String, Object>> approvers = approverRepository.findAllByOrderByNameAsc().stream()
+                .filter(a -> matchesApprover(a, needle))
+                .limit(MAX_PER_TYPE)
+                .map(this::approverResult)
+                .toList();
+
+        results.addAll(tasks);
+        results.addAll(mrs);
+        results.addAll(approvers);
         return response;
+    }
+
+    private boolean exactTask(Task t, String needle) {
+        return t.getTaskId() != null && String.valueOf(t.getTaskId()).equals(needle);
+    }
+
+    private boolean exactMr(MergeRequest mr, String needle) {
+        return needle.equalsIgnoreCase(mr.getMrNumber()) || needle.equalsIgnoreCase(mr.getName());
+    }
+
+    private boolean matchesApprover(Approver a, String needle) {
+        return containsIgnoreCase(a.getName(), needle) || containsIgnoreCase(a.getUserName(), needle);
+    }
+
+    private Map<String, Object> approverResult(Approver a) {
+        Map<String, Object> m = new HashMap<>();
+        m.put("type",     "approver");
+        m.put("id",       a.getId());
+        m.put("label",    "Approver — " + a.getName());
+        m.put("sublabel", a.getUserName() + (Boolean.TRUE.equals(a.getActive()) ? "" : " · Inactive"));
+        m.put("url",      "/approvers?q=" + java.net.URLEncoder.encode(a.getUserName(), java.nio.charset.StandardCharsets.UTF_8));
+        return m;
     }
 
     private boolean matchesTask(Task t, String needle) {
