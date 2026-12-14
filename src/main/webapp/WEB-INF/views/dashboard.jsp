@@ -158,7 +158,7 @@
                                         <span class="d-flex align-items-center gap-2 text-truncate">
                                             <input type="checkbox" class="form-check-input mt-0 mr-select-review" data-mr="${fn:replace(mr.mrNumber, 'MR-', '')}" data-url="${mr.mrUrl}" data-desc="${fn:escapeXml(mr.name)}">
                                             <span class="pill ${mr.productPillClass}">${mr.product}</span>
-                                            <a href="/mrs/edit/${mr.mrSerialNumber}" class="text-decoration-none fw-semibold">${fn:replace(mr.mrNumber, 'MR-', '')}</a>
+                                            <a href="${mr.mrUrl}" target="_blank" rel="noopener" class="text-decoration-none fw-semibold">${fn:replace(mr.mrNumber, 'MR-', '')}</a>
                                             <c:if test="${not empty mr.name}"><span class="text-muted text-truncate">— ${mr.name}</span></c:if>
                                         </span>
                                         <span class="d-flex align-items-center gap-1">
@@ -188,7 +188,7 @@
                                         <span class="d-flex align-items-center gap-2 text-truncate">
                                             <input type="checkbox" class="form-check-input mt-0 mr-select-gtm" data-mr="${fn:replace(mr.mrNumber, 'MR-', '')}" data-url="${mr.mr}" data-desc="${fn:escapeXml(mr.name)}">
                                             <span class="pill ${mr.product.pillClass}">${mr.product.displayName}</span>
-                                            <a href="/mrs/edit/${mr.mrSerialNumber}" class="text-decoration-none fw-semibold">${fn:replace(mr.mrNumber, 'MR-', '')}</a>
+                                            <a href="${mr.mr}" target="_blank" rel="noopener" class="text-decoration-none fw-semibold">${fn:replace(mr.mrNumber, 'MR-', '')}</a>
                                             <c:if test="${not empty mr.name}"><span class="text-muted text-truncate">— ${mr.name}</span></c:if>
                                         </span>
                                     </li>
@@ -210,7 +210,7 @@
                                     <li class="list-group-item d-flex justify-content-between align-items-center py-2 px-2 small">
                                         <span class="d-flex align-items-center gap-2 text-truncate">
                                             <span class="pill ${mr.productPillClass}">${mr.product}</span>
-                                            <a href="/mrs/edit/${mr.mrSerialNumber}" class="text-decoration-none fw-semibold">${fn:replace(mr.mrNumber, 'MR-', '')}</a>
+                                            <a href="${mr.mrUrl}" target="_blank" rel="noopener" class="text-decoration-none fw-semibold">${fn:replace(mr.mrNumber, 'MR-', '')}</a>
                                             <button type="button" class="copy-mr-btn copy-tu-btn" title="Copy thumbs-up request"
                                                     data-mr="${fn:replace(mr.mrNumber, 'MR-', '')}" data-url="${mr.mrUrl}"
                                                     data-users="${mr.pendingUsers}" onclick="copyTuRequest(this)"><i class="bi bi-clipboard"></i></button>
@@ -236,7 +236,7 @@
                                     <li class="list-group-item d-flex justify-content-between align-items-center py-2 px-2 small">
                                         <span class="d-flex align-items-center gap-2 text-truncate">
                                             <span class="pill ${mr.product.pillClass}">${mr.product.displayName}</span>
-                                            <a href="/mrs/edit/${mr.mrSerialNumber}" class="text-decoration-none fw-semibold">${fn:replace(mr.mrNumber, 'MR-', '')}</a>
+                                            <a href="${mr.mr}" target="_blank" rel="noopener" class="text-decoration-none fw-semibold">${fn:replace(mr.mrNumber, 'MR-', '')}</a>
                                             <button type="button" class="copy-mr-btn" data-mr="${fn:replace(mr.mrNumber, 'MR-', '')}" onclick="copyMrMd(this)" title="Copy number"><i class="bi bi-clipboard"></i></button>
                                             <c:if test="${not empty mr.name}"><span class="text-muted text-truncate">— ${mr.name}</span></c:if>
                                         </span>
